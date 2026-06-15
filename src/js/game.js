@@ -1,5 +1,5 @@
-const WIDTH = 960;
-const HEIGHT = 540;
+const WIDTH = 1280;
+const HEIGHT = 720;
 const SAVE_KEY = "dungeon_rebirth_playable_save";
 
 const saveDefaults = {
@@ -56,7 +56,7 @@ class MenuScene extends Phaser.Scene {
       fontStyle: "bold"
     }).setOrigin(0.5);
 
-    this.add.text(sword.x, sword.y + 10, "Close-range slashes\\nHigh HP durability\\nFast melee combat", {
+    this.add.text(sword.x, sword.y + 10, "Close-range slashes\nHigh HP durability\nFast melee combat", {
       fontSize: "18px",
       fill: "#e2e8f0",
       align: "center",
@@ -69,7 +69,7 @@ class MenuScene extends Phaser.Scene {
       fontStyle: "bold"
     }).setOrigin(0.5);
 
-    this.add.text(mage.x, mage.y + 10, "Ranged magic bolts\\nHigh burst damage\\nStay behind the front line", {
+    this.add.text(mage.x, mage.y + 10, "Ranged magic bolts\nHigh burst damage\nStay behind the front line", {
       fontSize: "18px",
       fill: "#e2e8f0",
       align: "center",
@@ -116,6 +116,9 @@ class DungeonScene extends Phaser.Scene {
     this.roomCleared = false;
     this.attackReady = true;
     this.dashReady = true;
+
+    this.worldWidth = this.scale.width;
+    this.worldHeight = this.scale.height;
 
     this.stats = this.role === "Sword"
       ? { maxHp: 130, hp: 130, speed: 205, damage: 28, attackCooldown: 420, range: 58 }
@@ -185,7 +188,7 @@ class DungeonScene extends Phaser.Scene {
       fill: "#ffffff"
     }).setDepth(10);
 
-    this.centerText = this.add.text(WIDTH / 2, HEIGHT / 2, "", {
+    this.centerText = this.add.text(this.worldWidth / 2, this.worldHeight / 2, "", {
       fontSize: "28px",
       fill: "#ffffff",
       align: "center",
@@ -198,13 +201,18 @@ class DungeonScene extends Phaser.Scene {
   }
 
   createRoom() {
-    this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH - 90, HEIGHT - 95, 0x1e293b)
-      .setStrokeStyle(4, 0x475569);
+    const roomMarginX = 40;
+    const roomMarginY = 60;
+    const roomWidth = Math.max(this.worldWidth - roomMarginX * 2, 760);
+    const roomHeight = Math.max(this.worldHeight - roomMarginY * 2, 420);
 
-    this.door = this.add.rectangle(WIDTH - 55, HEIGHT / 2, 34, 90, 0x64748b)
+    this.room = this.add.rectangle(this.worldWidth / 2, this.worldHeight / 2, roomWidth, roomHeight, 0x1e293b)
+      .setStrokeStyle(5, 0x475569);
+
+    this.door = this.add.rectangle(this.worldWidth - 60, this.worldHeight / 2, 44, 130, 0x64748b)
       .setStrokeStyle(2, 0xe2e8f0);
 
-    this.add.text(WIDTH - 74, HEIGHT / 2 - 62, "DOOR", {
+    this.add.text(this.worldWidth - 80, this.worldHeight / 2 - 72, "DOOR", {
       fontSize: "13px",
       fill: "#ffffff"
     });
@@ -212,8 +220,8 @@ class DungeonScene extends Phaser.Scene {
     this.obstacles = this.physics.add.staticGroup();
 
     for (let i = 0; i < 4; i++) {
-      const x = Phaser.Math.Between(190, WIDTH - 220);
-      const y = Phaser.Math.Between(140, HEIGHT - 140);
+      const x = Phaser.Math.Between(200, this.worldWidth - 240);
+      const y = Phaser.Math.Between(150, this.worldHeight - 160);
       const rock = this.add.rectangle(x, y, 42, 42, 0x334155).setStrokeStyle(2, 0x475569);
       this.physics.add.existing(rock, true);
       this.obstacles.add(rock);
@@ -223,9 +231,9 @@ class DungeonScene extends Phaser.Scene {
   createPlayer() {
     const color = this.role === "Sword" ? 0x38bdf8 : 0xa78bfa;
 
-    this.player = this.add.circle(90, HEIGHT / 2, 16, color).setDepth(5);
+    this.player = this.add.circle(90, this.worldHeight / 2, 22, color).setDepth(5);
     this.physics.add.existing(this.player);
-    this.player.body.setCircle(16);
+    this.player.body.setCircle(22);
     this.player.body.setCollideWorldBounds(true);
   }
 
@@ -237,15 +245,15 @@ class DungeonScene extends Phaser.Scene {
     const isMiniBoss = this.roomNumber % 5 === 0;
 
     if (isFinalBoss) {
-      this.spawnEnemy(WIDTH / 2, HEIGHT / 2, "FinalBoss");
+        this.spawnEnemy(this.worldWidth / 2, this.worldHeight / 2, "FinalBoss");
     } else if (isMiniBoss) {
-      this.spawnEnemy(WIDTH / 2, HEIGHT / 2, "MiniBoss");
+        this.spawnEnemy(this.worldWidth / 2, this.worldHeight / 2, "MiniBoss");
     } else {
       const count = 2 + Math.floor(this.roomNumber / 3);
       for (let i = 0; i < count; i++) {
         this.spawnEnemy(
-          Phaser.Math.Between(250, WIDTH - 170),
-          Phaser.Math.Between(100, HEIGHT - 100),
+            Phaser.Math.Between(200, this.worldWidth - 220),
+            Phaser.Math.Between(160, this.worldHeight - 120),
           "Normal"
         );
       }
@@ -254,17 +262,17 @@ class DungeonScene extends Phaser.Scene {
 
   spawnEnemy(x, y, type) {
     const isBoss = type !== "Normal";
-    const size = type === "FinalBoss" ? 58 : type === "MiniBoss" ? 42 : 24;
+    const size = type === "FinalBoss" ? 80 : type === "MiniBoss" ? 56 : 34;
     const color = type === "FinalBoss" ? 0xdc2626 : type === "MiniBoss" ? 0xf97316 : 0x22c55e;
 
     const enemy = this.add.rectangle(x, y, size, size, color).setDepth(4);
     this.physics.add.existing(enemy);
 
     enemy.type = type;
-    enemy.hp = type === "FinalBoss" ? 600 : type === "MiniBoss" ? 220 : 45 + this.roomNumber * 5;
+    enemy.hp = type === "FinalBoss" ? 800 : type === "MiniBoss" ? 260 : 60 + this.roomNumber * 7;
     enemy.maxHp = enemy.hp;
-    enemy.damage = type === "FinalBoss" ? 22 : type === "MiniBoss" ? 15 : 9;
-    enemy.speed = type === "FinalBoss" ? 65 : type === "MiniBoss" ? 82 : 105;
+    enemy.damage = type === "FinalBoss" ? 30 : type === "MiniBoss" ? 18 : 12;
+    enemy.speed = type === "FinalBoss" ? 55 : type === "MiniBoss" ? 72 : 95;
     enemy.xp = type === "FinalBoss" ? 500 : type === "MiniBoss" ? 150 : 35;
     enemy.gold = type === "FinalBoss" ? 300 : type === "MiniBoss" ? 80 : 12;
 
@@ -285,6 +293,24 @@ class DungeonScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(this.keys.menu)) {
       this.scene.start("MenuScene");
     }
+  }
+
+  movePlayer() {
+    let vx = 0;
+    let vy = 0;
+
+    if (this.keys.up.isDown) vy -= 1;
+    if (this.keys.down.isDown) vy += 1;
+    if (this.keys.left.isDown) vx -= 1;
+    if (this.keys.right.isDown) vx += 1;
+
+    if (vx === 0 && vy === 0) {
+      this.player.body.setVelocity(0, 0);
+      return;
+    }
+
+    const len = Math.hypot(vx, vy) || 1;
+    this.player.body.setVelocity((vx / len) * this.stats.speed, (vy / len) * this.stats.speed);
   }
 
   moveEnemies() {
@@ -559,7 +585,7 @@ class DungeonScene extends Phaser.Scene {
       this.stats.hp = this.stats.maxHp;
       this.stats.damage += this.role === "Sword" ? 4 : 3;
 
-      this.showMessage(`LEVEL UP!\\nLevel ${this.playerLevel}\\n+HP and +Damage`, 1200);
+      this.showMessage(`LEVEL UP!\nLevel ${this.playerLevel}\n+HP and +Damage`, 1200);
     }
   }
 
@@ -571,10 +597,10 @@ class DungeonScene extends Phaser.Scene {
       this.save.totalClears++;
       this.save.gold += 500;
       saveGame(this.save);
-      this.showMessage("Final Boss defeated!\\nDungeon cleared.\\nClick to return to menu.", 999999);
+      this.showMessage("Final Boss defeated!\nDungeon cleared.\nClick to return to menu.", 999999);
       this.input.once("pointerdown", () => this.scene.start("MenuScene"));
     } else {
-      this.showMessage("Room cleared!\\nEnter the green door.", 900);
+      this.showMessage("Room cleared!\nEnter the green door.", 900);
     }
   }
 
@@ -592,15 +618,15 @@ class DungeonScene extends Phaser.Scene {
     this.save.highestRoom = Math.max(this.save.highestRoom, this.roomNumber);
     saveGame(this.save);
 
-    this.player.x = 90;
-    this.player.y = HEIGHT / 2;
+    this.player.x = 120;
+    this.player.y = this.worldHeight / 2;
 
     this.projectiles.clear(true, true);
     this._projectiles.length = 0;
     this.spawnRoomContent();
 
     const type = this.roomNumber === 25 ? "FINAL BOSS" : this.roomNumber % 5 === 0 ? "MINI BOSS" : "COMBAT";
-    this.showMessage(`Room ${this.roomNumber}\\n${type}`, 700);
+    this.showMessage(`Room ${this.roomNumber}\n${type}`, 700);
   }
 
   showMessage(text, duration) {
@@ -612,7 +638,7 @@ class DungeonScene extends Phaser.Scene {
     saveGame(this.save);
     this.physics.pause();
 
-    this.centerText.setText("YOU DIED\\nClick to return to menu")
+    this.centerText.setText("YOU DIED\nClick to return to menu")
       .setVisible(true);
 
     this.input.once("pointerdown", () => this.scene.start("MenuScene"));
@@ -620,7 +646,7 @@ class DungeonScene extends Phaser.Scene {
 
   updateUI() {
     this.ui.setText(
-      `Class: ${this.role} | Room: ${this.roomNumber}/25 | Level: ${this.playerLevel} | XP: ${this.xp}/${this.playerLevel * 100}\\n` +
+      `Class: ${this.role} | Room: ${this.roomNumber}/25 | Level: ${this.playerLevel} | XP: ${this.xp}/${this.playerLevel * 100}\n` +
       `HP: ${Math.max(0, Math.ceil(this.stats.hp))}/${this.stats.maxHp} | Damage: ${this.stats.damage} | Gold: ${this.save.gold}`
     );
   }
@@ -631,6 +657,10 @@ const config = {
   width: WIDTH,
   height: HEIGHT,
   parent: "game",
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH
+  },
   physics: {
     default: "arcade",
     arcade: {
